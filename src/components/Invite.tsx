@@ -38,6 +38,8 @@ export function InviteLink({ huddleId, title }: { huddleId: string; title: strin
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    // The full link and navigator.share are browser-only, so set them after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setUrl(inviteUrl(huddleId));
     setCanShare(typeof navigator.share === "function");
   }, [huddleId]);

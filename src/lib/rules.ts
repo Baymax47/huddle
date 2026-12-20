@@ -51,7 +51,7 @@ const MEATY = /\b(steak|steakhouse|bbq|barbecue|grill house|meat|seafood|chicken
 const wantsVeg = (p: Person) => !!p.diet && /veg|vegan|jain/i.test(p.diet) && !/non/i.test(p.diet);
 
 /** Notes on why each live option fits or fails this group, from code, not the model. */
-export function whyItFits(option: PlanOption, people: Person[], currency = "INR"): string[] {
+export function whyItFits(option: PlanOption, people: Person[], _currency = "INR"): string[] {
   const out: string[] = [];
   const text = `${option.name} ${option.detail ?? ""}`;
   const ceiling = priceCeiling(option.price);

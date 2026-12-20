@@ -34,6 +34,8 @@ export default function Room({ huddleId, memberId, onLeft }: Props) {
   useEffect(() => {
     if (!stage) return;
     if (stage === "planning") {
+      // Follow the server's stage (planning / locked) as it arrives.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPhase("live");
       // A reopened plan burns again when it re-locks.
       try {

@@ -12,6 +12,8 @@ export default function HuddlePage() {
   const [memberId, setMember] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
+    // localStorage only exists in the browser, so read it after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMember(getMemberId(id));
   }, [id]);
 

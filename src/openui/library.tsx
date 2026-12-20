@@ -101,6 +101,8 @@ function FactView({ label, value, status }: { label: string; value: string; stat
     const before = lastValue.get(label);
     lastValue.set(label, value);
     if (before !== undefined && before !== value) {
+      // Flash a fact for a moment when its value changes: a deliberate one-shot update.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setFlash(true);
       const t = setTimeout(() => setFlash(false), 1800);
       return () => clearTimeout(t);
@@ -275,7 +277,7 @@ const Tasks = defineComponent({
   name: "Tasks",
   props: specs.Tasks.props,
   description: specs.Tasks.description,
-  component: ({ props }) => {
+  component: function TasksView({ props }) {
     const { tasks, members, meId, toggleTask, locked } = usePlan();
     const byId = new Map(members.map((m) => [m.id, m]));
     if (tasks.length === 0) return null;
@@ -313,7 +315,7 @@ const Split = defineComponent({
   name: "Split",
   props: specs.Split.props,
   description: specs.Split.description,
-  component: ({ props }) => {
+  component: function SplitView({ props }) {
     const { expenses, members, meId } = usePlan();
     if (expenses.length === 0) return null;
     const currency = expenses[0].currency;
@@ -356,7 +358,7 @@ const TicketPreview = defineComponent({
   name: "TicketPreview",
   props: specs.TicketPreview.props,
   description: specs.TicketPreview.description,
-  component: () => {
+  component: function TicketPreviewView() {
     const { plan, members, tasks, expenses, meId } = usePlan();
     const me = members.find((m) => m.id === meId);
     const mine = tasks.filter((t) => t.member_id === meId).map((t) => t.body);

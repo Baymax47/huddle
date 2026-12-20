@@ -33,18 +33,6 @@ function qrDataUri(text: string): string {
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 }
 
-/** Deterministic "barcode" from the ticket number: decoration, not a real code. */
-function bars(seed: string): number[] {
-  let h = 2166136261;
-  const out: number[] = [];
-  for (let i = 0; i < 46; i++) {
-    h ^= seed.charCodeAt(i % seed.length) + i;
-    h = Math.imul(h, 16777619) >>> 0;
-    out.push(2 + (h % 4) * 2);
-  }
-  return out;
-}
-
 // GET /api/huddle/:id/ticket/:memberId  ->  PNG ticket for one person
 export async function GET(req: Request, { params }: { params: Promise<{ id: string; memberId: string }> }) {
   const { id, memberId } = await params;
