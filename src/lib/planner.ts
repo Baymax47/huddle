@@ -212,7 +212,11 @@ export async function runPlanner(huddleId: string, through: number): Promise<voi
     const idFor = (name: string | null | undefined) => (name ? byName.get(norm(name)) ?? null : null);
 
     // 2. Tasks and expenses: replace with the full current list, keeping done flags.
-    const oldTasks = (await sql`select body, done from tasks where huddle_id = ${huddleId}`) as { body: string; done: boolean }[];
+    const oldTasks = (await sql`select body, done, member_id from tasks where huddle_id = ${huddleId}`) as {
+      body: string;
+      done: boolean;
+      member_id: string | null;
+    }[];
     const doneSet = new Set(oldTasks.filter((t) => t.done).map((t) => norm(t.body)));
     // A bill is kept only if the payer actually wrote that amount in the chat. The model sometimes invents
     // one from the budget x headcount ("I'll book the table" -> a made-up 3,600), which would put fake debts on tickets.
@@ -234,6 +238,23 @@ export async function runPlanner(huddleId: string, through: number): Promise<voi
       const n = Math.round(amount);
       return new RegExp(`(^|[^\\d])${n}(?!\\d)`).test(text) || (n % 1000 === 0 && new RegExp(`(^|[^\\d.])${n / 1000}\\s?k\\b`, "i").test(text));
     };
+    // The model is asked for the full task list each time but sometimes leaves one out. A task from before is kept
+    // (with its owner and tick) unless a new task clearly replaces it, so nobody's job silently disappears.
+    const words = (t: string) =>
+      new Set(
+        t
+          .toLowerCase()
+          .replace(/[^a-z0-9 ]/g, " ")
+          .split(/\s+/)
+          .filter((w) => w.length > 2 && !["ill", "the", "and", "for", "will", "can"].includes(w)),
+      );
+    const same = (a: string, b: string) => {
+      const x = words(a),
+        y = words(b);
+      const both = [...x].filter((w) => y.has(w)).length;
+      return both > 0 && both / new Set([...x, ...y]).size >= 0.5;
+    };
+    const keptTasks = oldTasks.filter((o) => !tasks.some((t) => same(t.text, o.body))).slice(0, Math.max(0, 20 - tasks.length));
     const expenses = (extracted.expenses ?? [])
       .filter((e) => e && idFor(e.paid_by) && Number(e.amount) > 0 && wrote(e.paid_by, Number(e.amount)))
       .slice(0, 30);
@@ -244,6 +265,10 @@ export async function runPlanner(huddleId: string, through: number): Promise<voi
       ...tasks.map(
         (t) => sql`insert into tasks (id, huddle_id, member_id, body, done)
                    values (${shortId(12)}, ${huddleId}, ${idFor(t.who)}, ${String(t.text).slice(0, 140)}, ${doneSet.has(norm(t.text))})`,
+      ),
+      ...keptTasks.map(
+        (o) => sql`insert into tasks (id, huddle_id, member_id, body, done)
+                   values (${shortId(12)}, ${huddleId}, ${o.member_id}, ${o.body}, ${o.done})`,
       ),
       sql`delete from expenses where huddle_id = ${huddleId} and source = 'chat'`,
       ...expenses.map((e) => {
@@ -261,6 +286,44 @@ export async function runPlanner(huddleId: string, through: number): Promise<voi
     const { tasks: _t, expenses: _e, conflicts: _modelConflicts, ...facts } = extracted;
     // Guard against a model that rambles into a field: keep the old title if the new one isn't a title.
     if (!facts.title || facts.title.length > 80) facts.title = previous.title;
+
+    // Clash fixes are fixed sentences built in rules.ts, and a tap posts "Let's go with: <choice>". They are applied
+    // here in code so a fix always lands, unless someone changed that same thing again later in the chat.
+    const accepted = new Set<string>();
+    const decided: NonNullable<PlanFacts["sources"]> = {};
+    const low = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim();
+    const to24 = (t: string) => {
+      const m = t.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
+      if (!m) return null;
+      const h = (+m[1] % 12) + (m[3].toLowerCase() === "pm" ? 12 : 0);
+      return `${String(h).padStart(2, "0")}:${m[2] ?? "00"}`;
+    };
+    msgs.forEach((m, i) => {
+      const choice = m.body.match(/^let'?s go with:\s*(.+)$/i)?.[1]?.trim();
+      if (!choice || !m.name) return;
+      const later = msgs
+        .slice(i + 1)
+        .map((x) => x.body)
+        .join(" \n ");
+      const amount = choice.match(/^(?:keep|cap) it at\s+\D{0,4}?([\d,]+(?:\.\d+)?)\s+each$/i);
+      if (amount && !/(\u20b9|\brs\.?\s?\d|\binr\b|\bbudget\b|\beach\b|per person|\d\s?k\b)/i.test(later)) {
+        facts.budget_per_person = Number(amount[1].replace(/,/g, ""));
+        decided.budget = { by: m.name, quote: m.body };
+      }
+      const move = choice.match(/^move it to (.+)$/i);
+      const moved = move ? to24(move[1]) : null;
+      if (moved && !/\b\d{1,2}(:\d{2})?\s?(am|pm)\b/i.test(later)) {
+        facts.time = moved;
+        decided.time = { by: m.name, quote: m.body };
+      }
+      const sw = choice.match(/^switch to (.+)$/i)?.[1];
+      const known = sw ? (prevOptions ?? []).find((o) => low(o.name) === low(sw)) : undefined;
+      if (known && !msgs.slice(i + 1).some((x) => /^let'?s go with:\s*switch to/i.test(x.body))) {
+        facts.place = known.name;
+        decided.place = { by: m.name, quote: m.body };
+      }
+      if (/^keep /i.test(choice)) accepted.add(low(choice));
+    });
 
     // People: only real members, one entry each.
     const canon = new Map(members.map((m) => [norm(m.name), m.name]));
@@ -292,6 +355,7 @@ export async function runPlanner(huddleId: string, through: number): Promise<voi
       const hit = [...msgs].reverse().find((m) => m.name === by && flat(m.body).includes(quote));
       if (hit) sources[field] = { by, quote: hit.body.slice(0, 200) };
     }
+    Object.assign(sources, decided);
 
     const spoke = new Set(msgs.map((m) => norm(m.name ?? "")));
     const nudges = (extracted.nudges ?? [])
@@ -302,7 +366,8 @@ export async function runPlanner(huddleId: string, through: number): Promise<voi
     const build = (raw: PlanOption[], source: typeof monidSource) => {
       const opts = (extracted.place ? raw.slice(0, 2) : raw).map((o) => ({ ...o, why: whyItFits(o, people, currency) }));
       const draft: PlanFacts = { ...facts, currency, search, options: opts, people };
-      const conflicts = findConflicts(draft, people);
+      // A clash the group already settled with a "Keep ..." choice stays settled.
+      const conflicts = findConflicts(draft, people).filter((c) => !c.choices.some((x) => accepted.has(low(x))));
       const stage = stageOf(draft, conflicts);
       const plan: PlanFacts = {
         ...draft,
