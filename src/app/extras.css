@@ -1,0 +1,470 @@
+/* Landing start band, shared nav, chips, disabled state and icon buttons. Loaded after system.css. */
+/* ---------- chips: readable in every state ---------- */
+.chip,
+.chat-starters .chip {
+  color: var(--ink);
+  background: var(--yellow-soft);
+  border: 2px solid var(--ink);
+  font-weight: 600;
+  padding: 6px 12px;
+  transition: transform 80ms ease, box-shadow 80ms ease;
+}
+.chip:hover,
+.chat-starters .chip:hover {
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: translate(-1px, -1px);
+}
+.chip[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--yellow);
+}
+
+/* disabled buttons look deliberately off, not washed-out grey */
+.b-btn:disabled,
+.b-btn-primary:disabled {
+  opacity: 1;
+  background: #e7e1d3;
+  color: #6b665b;
+  border-color: #6b665b;
+  box-shadow: none;
+}
+
+/* ---------- shared top nav ---------- */
+.l-nav {
+  background: var(--paper);
+  min-height: 60px;
+}
+.l-nav-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.l-nav .tickets-stamp {
+  font-size: var(--fs-base);
+  padding: 6px 12px;
+  border-width: 3px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.room-logo {
+  font-size: 1.35rem;
+}
+.room-logo svg {
+  width: 26px;
+  height: 26px;
+}
+
+/* ---------- "Start your huddle" band ---------- */
+.l-startband {
+  background: var(--ink);
+  color: var(--paper);
+  border-block: var(--line);
+  padding-block: clamp(48px, 8vw, 104px);
+  margin-top: clamp(24px, 4vw, 48px);
+}
+.l-start2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: clamp(32px, 6vw, 80px);
+  align-items: center;
+}
+.l-start-kicker {
+  display: inline-block;
+  margin: 0 0 var(--space-4);
+  padding: 4px 10px;
+  background: var(--mint);
+  color: var(--ink);
+}
+.l-start-copy h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-stretch: 125%;
+  font-size: var(--fs-2xl);
+  line-height: var(--lh-tight);
+  color: var(--paper);
+}
+.l-start-copy h2 span {
+  color: var(--yellow);
+}
+.l-start-lede {
+  margin: var(--space-4) 0 0;
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  max-width: 30em;
+  color: #e9e4d8;
+}
+.l-start-points {
+  list-style: none;
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.l-start-points li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: 700;
+}
+.l-start-points li::before {
+  content: "\2713";
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  background: var(--yellow);
+  color: var(--ink);
+  border: 2px solid var(--paper);
+  font-size: 0.9rem;
+}
+.l-startcard {
+  background: var(--paper);
+  color: var(--ink);
+  border: 4px solid var(--paper);
+  outline: 3px solid var(--ink);
+  box-shadow: 12px 12px 0 var(--yellow);
+}
+.l-startcard-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px clamp(16px, 3vw, 24px);
+  background: var(--yellow);
+  border-bottom: var(--line);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-stretch: 112%;
+  text-transform: uppercase;
+  font-size: var(--fs-base);
+}
+.l-startcard-body {
+  display: grid;
+  gap: var(--space-4);
+  padding: clamp(18px, 3vw, 28px);
+}
+.l-field > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+}
+.l-field > span b {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  background: var(--ink);
+  color: var(--yellow);
+  font-size: 0.75rem;
+  flex: none;
+}
+.l-startcard .b-input {
+  font-size: 1.05rem;
+  min-height: 52px;
+}
+.l-startcard .chips {
+  margin-top: -4px;
+}
+.l-start-cta {
+  width: 100%;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: var(--fs-md);
+  min-height: 56px;
+}
+.l-start-cta:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--yellow);
+}
+.l-start-fine {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  text-align: center;
+}
+.l-startband :focus-visible {
+  outline-color: var(--yellow);
+}
+.l-startcard :focus-visible {
+  outline-color: var(--violet);
+}
+@media (max-width: 900px) {
+  .l-start2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .l-startcard {
+    box-shadow: 8px 8px 0 var(--yellow);
+    margin-right: 8px;
+  }
+}
+@media (max-width: 520px) {
+  .l-nav .tickets-stamp {
+    font-size: var(--fs-sm);
+    padding: 4px 8px;
+  }
+}
+
+/* square close/icon button */
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  flex: none;
+  padding: 0;
+  border: var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 80ms ease, box-shadow 80ms ease;
+}
+.icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.icon-btn:hover {
+  background: var(--coral);
+}
+.icon-btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+.settle-top {
+  align-items: center;
+}
+
+/* anchors land below the sticky nav */
+[id] {
+  scroll-margin-top: 80px;
+}
+
+/* ---------- live plan: who set it, the words they used, and a flash when it changes ---------- */
+.ou-by {
+  justify-self: start;
+  margin-top: 6px;
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  min-height: 28px;
+}
+.ou-by:hover,
+.ou-by[aria-expanded="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.ou-quote {
+  display: block;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-left: 4px solid var(--ink);
+  background: var(--paper);
+  font-size: var(--fs-sm);
+  font-style: italic;
+  overflow-wrap: break-word;
+}
+.ou-flash {
+  animation: factFlash 1.8s ease-out;
+}
+@keyframes factFlash {
+  0%, 30% { background: var(--yellow); box-shadow: inset 0 0 0 4px var(--ink); }
+  100% { box-shadow: inset 0 0 0 0 transparent; }
+}
+
+/* why an option fits, from code */
+.ou-why {
+  list-style: none;
+  margin: 8px 0 4px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ou-why li {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  padding: 2px 8px;
+  border: 2px solid var(--ink);
+  background: var(--mint-soft);
+}
+.ou-why li::before { content: "\2713  "; }
+.ou-why li.ou-why-warn { background: var(--coral-soft); }
+.ou-why li.ou-why-warn::before { content: "!  "; }
+
+/* ticket preview inside the plan */
+.ou-ticket {
+  border: var(--line);
+  background: var(--paper);
+  box-shadow: var(--shadow-sm);
+  display: grid;
+}
+.ou-ticket-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--ink);
+  color: var(--yellow);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.ou-ticket-body {
+  display: grid;
+  gap: 2px;
+  padding: 14px;
+  border-bottom: 3px dashed var(--ink);
+}
+.ou-ticket-body strong {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-stretch: 112%;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-snug);
+}
+.ou-ticket-line { margin-top: 6px; font-weight: 700; }
+.ou-ticket-note { margin: 0; padding: 8px 14px; font-size: var(--fs-sm); color: var(--muted); }
+
+/* ---------- your move (per person) ---------- */
+.move {
+  border: var(--line);
+  background: var(--yellow);
+  box-shadow: var(--shadow-sm);
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+}
+.move-done { background: var(--mint); }
+.move h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-stretch: 112%;
+  font-size: var(--fs-md);
+  text-transform: uppercase;
+  line-height: 1;
+}
+.move-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.move-list li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-weight: 600;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.move-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+.move-clash .move-icon { background: var(--coral); }
+.move-money .move-icon { background: var(--mint); }
+.move-approve .move-icon { background: var(--ink); color: var(--yellow); }
+.move-waiting {
+  margin: 0;
+  font-size: var(--fs-sm);
+  border-top: 2px solid var(--ink);
+  padding-top: 8px;
+}
+.move-waiting .label { margin-right: 4px; }
+
+/* ---------- nudge (host only) ---------- */
+.nudge {
+  border: var(--line);
+  background: var(--violet-soft);
+  box-shadow: var(--shadow-sm);
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+}
+.nudge h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-stretch: 112%;
+  font-size: var(--fs-md);
+  line-height: 1.1;
+}
+.nudge-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.nudge-text {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  font-size: var(--fs-sm);
+  overflow-wrap: break-word;
+}
+.nudge-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.nudge-wa { background: #25d366; }
+.nudge-wa:hover:not(:disabled) { background: #1ebe5a; }
+
+/* approve button */
+.b-btn-approve { background: var(--mint); }
+.b-btn-approved { background: var(--ink); color: var(--mint); }
+
+/* ---------- join: claim your name from a pasted chat ---------- */
+.claim { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 2px dashed var(--ink); }
+.claim-lead { margin: 0; font-weight: 700; }
+.claim-or { margin: 4px 0 0; }
+
+/* ---------- start card tabs + paste box ---------- */
+.l-startcard-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: var(--line);
+}
+.l-startcard-tabs button {
+  font: inherit;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-stretch: 112%;
+  text-transform: uppercase;
+  font-size: var(--fs-base);
+  padding: 12px 10px;
+  min-height: var(--tap);
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.l-startcard-tabs button + button { border-left: var(--line); }
+.l-startcard-tabs button.is-on { background: var(--yellow); }
+.l-startcard-tabs button:not(.is-on):hover { background: var(--yellow-soft); }
+.l-paste {
+  min-height: 170px;
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: 0.9rem !important;
+  line-height: 1.45;
+  padding-top: 10px;
+}
+.l-paste-hint { color: var(--muted); font-weight: 500; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ou-flash { animation: none; background: var(--yellow-soft); }
+}
