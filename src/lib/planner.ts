@@ -222,15 +222,26 @@ export async function runPlanner(huddleId: string, through: number): Promise<voi
     // one from the budget x headcount ("I'll book the table" -> a made-up 3,600), which would put fake debts on tickets.
     const saidBy = new Map<string, string>();
     for (const m of msgs) if (m.name) saidBy.set(norm(m.name), `${saidBy.get(norm(m.name)) ?? ""} ${m.body}`);
-    // Tasks come from what people volunteered. A follow-up the model made up ("Confirm the advance covers...")
-    // is dropped unless someone in the chat actually used that word ("I'll call to confirm" is kept).
-    const chatText = msgs.map((m) => m.body).join(" ").toLowerCase();
+    // Tasks come from what people volunteered. A task is kept only if most of its words were really said in the
+    // chat ("I'll bring the cake" -> "Bring the cake"), so made-up jobs like "Find and suggest restaurants" or
+    // "Confirm the advance covers..." never reach anyone's ticket.
+    const chatText = msgs.map((m) => m.body).join(" ").toLowerCase().replace(/(\d),(?=\d)/g, "$1");
+    const STOP = new Set(["the", "and", "for", "with", "ill", "will", "can", "some", "our", "their", "everyone", "group", "all"]);
     const META = /^(confirm|check|verify|ensure|make sure|remind|follow up|finali[sz]e|decide|discuss|coordinate|review|double[- ]check)\b/i;
+    const said = (w: string) => chatText.includes(w) || chatText.includes(w.replace(/(ing|ed|es|s)$/, ""));
     const tasks = (extracted.tasks ?? [])
       .filter((t) => t?.text)
       .filter((t) => {
         const verb = t.text.trim().match(META)?.[1]?.toLowerCase();
-        return !verb || chatText.includes(verb.split(/[\s-]/)[0].slice(0, 6));
+        if (verb && !chatText.includes(verb.split(/[\s-]/)[0].slice(0, 6))) return false;
+        // Money is an expense on the ticket, never a task ("Confirm the ₹1,200 advance covers..." is not a job).
+        if (/[\u20b9$\u20ac\u00a3]|\b(rs|inr)\b|\d{3,}/i.test(t.text.replace(/(\d),(?=\d)/g, "$1"))) return false;
+        const ws = t.text
+          .toLowerCase()
+          .replace(/[^a-z0-9\u20b9 ]/g, " ")
+          .split(/\s+/)
+          .filter((w) => w.length > 2 && !STOP.has(w));
+        return ws.length > 0 && ws.filter(said).length / ws.length >= 0.5;
       })
       .slice(0, 20);
     const wrote = (name: string, amount: number) => {
@@ -335,9 +346,26 @@ export async function runPlanner(huddleId: string, through: number): Promise<voi
       const n = p?.name && canon.get(norm(p.name));
       if (!n || people.some((x) => x.name === n)) continue;
       const own = saidBy.get(norm(n)) ?? "";
+      let budgetMax = Number(p.budget_max) > 0 && wrote(n, Number(p.budget_max)) ? Number(p.budget_max) : null;
+      // "Rs 1,000 each for everyone?" is a proposal for the group, not this person's own limit. The model sometimes
+      // files it as their limit, which hides the group budget and the clash with whoever can't afford it.
+      if (budgetMax !== null && !facts.budget_per_person && !decided.budget) {
+        const sentence = msgs
+          .filter((m) => m.name === n)
+          .flatMap((m) => m.body.replace(/(\d),(?=\d)/g, "$1").split(/[.!?\n]+/).map((x) => ({ x, m })))
+          .reverse()
+          .find(({ x }) => new RegExp(`(^|[^\\d])${budgetMax}(?!\\d)`).test(x));
+        const group = /\b(each|per person|per head|pp|for everyone|for all of us|a head)\b/i;
+        const personal = /\b(for me|my (max|budget|limit)|i can'?t|i can only|nothing over|not more than|max for me|i'?m (only|okay|ok|fine) with)\b/i;
+        if (sentence && group.test(sentence.x) && !personal.test(sentence.x)) {
+          facts.budget_per_person = budgetMax;
+          decided.budget = { by: n, quote: sentence.m.body.slice(0, 200) };
+          budgetMax = null;
+        }
+      }
       people.push({
         name: n,
-        budget_max: Number(p.budget_max) > 0 && wrote(n, Number(p.budget_max)) ? Number(p.budget_max) : null,
+        budget_max: budgetMax,
         diet: p.diet && DIET.test(own) ? String(p.diet).slice(0, 40) : null,
         free_from: /^\d{1,2}:\d{2}$/.test(p.free_from ?? "") ? p.free_from : null,
         free_until: /^\d{1,2}:\d{2}$/.test(p.free_until ?? "") ? p.free_until : null,

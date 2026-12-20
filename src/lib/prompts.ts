@@ -23,7 +23,7 @@ Return ONE JSON object with exactly these keys:
   "sources": {"date"|"time"|"place"|"area"|"budget"|"headcount": {"by": exact member name, "quote": the shortest exact words from that person's message that set it, copied character for character}} — only for fields that are set,
   "nudges": [{"name": exact member name, "text": one friendly line (under 25 words) the host can send them to get their answer}] — only for members who haven't said anything yet
 }
-Rules: use member names exactly as given. Never put a person's own limit into the group plan: if Sam says "max 600 for me", that is people[Sam].budget_max, not budget_per_person. budget_per_person is only what the group agreed or proposed for the plan. Later messages override earlier ones. Keep tasks and expenses complete (the full current list, not only new ones). Output JSON only.`;
+Rules: use member names exactly as given. Never put a person's own limit into the group plan: if Sam says "max 600 for me", that is people[Sam].budget_max, not budget_per_person. budget_per_person is only what the group agreed or proposed for the plan: if Meera says "₹1,000 each for everyone?", that is budget_per_person 1000, not Meera's budget_max. Later messages override earlier ones. Keep tasks and expenses complete (the full current list, not only new ones). Output JSON only.`;
 
 export function extractUser(input: {
   today: string;
