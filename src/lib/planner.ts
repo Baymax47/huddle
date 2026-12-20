@@ -214,11 +214,21 @@ export async function runPlanner(huddleId: string, through: number): Promise<voi
     // 2. Tasks and expenses: replace with the full current list, keeping done flags.
     const oldTasks = (await sql`select body, done from tasks where huddle_id = ${huddleId}`) as { body: string; done: boolean }[];
     const doneSet = new Set(oldTasks.filter((t) => t.done).map((t) => norm(t.body)));
-    const tasks = (extracted.tasks ?? []).filter((t) => t?.text).slice(0, 20);
     // A bill is kept only if the payer actually wrote that amount in the chat. The model sometimes invents
     // one from the budget x headcount ("I'll book the table" -> a made-up 3,600), which would put fake debts on tickets.
     const saidBy = new Map<string, string>();
     for (const m of msgs) if (m.name) saidBy.set(norm(m.name), `${saidBy.get(norm(m.name)) ?? ""} ${m.body}`);
+    // Tasks come from what people volunteered. A follow-up the model made up ("Confirm the advance covers...")
+    // is dropped unless someone in the chat actually used that word ("I'll call to confirm" is kept).
+    const chatText = msgs.map((m) => m.body).join(" ").toLowerCase();
+    const META = /^(confirm|check|verify|ensure|make sure|remind|follow up|finali[sz]e|decide|discuss|coordinate|review|double[- ]check)\b/i;
+    const tasks = (extracted.tasks ?? [])
+      .filter((t) => t?.text)
+      .filter((t) => {
+        const verb = t.text.trim().match(META)?.[1]?.toLowerCase();
+        return !verb || chatText.includes(verb.split(/[\s-]/)[0].slice(0, 6));
+      })
+      .slice(0, 20);
     const wrote = (name: string, amount: number) => {
       const text = (saidBy.get(norm(name)) ?? "").replace(/(\d),(?=\d)/g, "$1");
       const n = Math.round(amount);
