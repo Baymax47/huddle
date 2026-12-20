@@ -276,3 +276,11 @@
     transform: none;
   }
 }
+
+/* Hero title: size to its own column, not the window, so "together." never splits mid-word on laptops. */
+.l-hero > div:first-child {
+  container-type: inline-size;
+}
+.l-hero .l-title {
+  font-size: clamp(2.6rem, 15cqi, 6.2rem);
+}

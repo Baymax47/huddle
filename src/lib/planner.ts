@@ -255,13 +255,17 @@ export async function runPlanner(huddleId: string, through: number): Promise<voi
     // People: only real members, one entry each.
     const canon = new Map(members.map((m) => [norm(m.name), m.name]));
     const people: Person[] = [];
+    // A person's own diet or spending cap is kept only if they said it themselves: the model sometimes
+    // copies one person's diet onto the host or another member.
+    const DIET = /\b(veg|vegetarian|vegan|jain|halal|kosher|pork|beef|meat|gluten|dairy|lactose|allerg\w*|nuts?|eggs?|seafood|fish|non-?veg)\b/i;
     for (const p of extracted.people ?? []) {
       const n = p?.name && canon.get(norm(p.name));
       if (!n || people.some((x) => x.name === n)) continue;
+      const own = saidBy.get(norm(n)) ?? "";
       people.push({
         name: n,
-        budget_max: Number(p.budget_max) > 0 ? Number(p.budget_max) : null,
-        diet: p.diet ? String(p.diet).slice(0, 40) : null,
+        budget_max: Number(p.budget_max) > 0 && wrote(n, Number(p.budget_max)) ? Number(p.budget_max) : null,
+        diet: p.diet && DIET.test(own) ? String(p.diet).slice(0, 40) : null,
         free_from: /^\d{1,2}:\d{2}$/.test(p.free_from ?? "") ? p.free_from : null,
         free_until: /^\d{1,2}:\d{2}$/.test(p.free_until ?? "") ? p.free_until : null,
         in: typeof p.in === "boolean" ? p.in : null,
