@@ -5,6 +5,7 @@
 Huddle turns a messy group chat into one live plan. The plan screen is generated with OpenUI and changes with where the group is stuck. When everyone approves, the chat burns and each person gets their own ticket: their tasks, a calendar invite, and what they owe for anything someone paid.
 
 **Live:** https://huddle-nu-two.vercel.app
+**Demo video:** https://www.youtube.com/watch?v=HKi1wEkRzbc
 **Track:** Application · also entered for Best Use of Monid
 
 ## The problem
