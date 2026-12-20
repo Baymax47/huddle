@@ -394,6 +394,30 @@ interface Pick {
   input: Record<string, unknown>;
 }
 
+/**
+ * Google Maps returns nothing for "open late" or "Friday 9 pm 800 budget": times, days and budgets
+ * narrow the search, and budget and diet are checked in code afterwards anyway. Keep just what + where.
+ */
+export function mapsQuery(need: string): string {
+  return need
+    .replace(/[\u20b9$\u20ac\u00a3]\s?\d[\d,.]*k?/gi, " ")
+    .replace(/\b(rs\.?|inr|usd)\s?\d[\d,.]*k?\b/gi, " ")
+    .replace(/\b\d[\d,.]*\s?(k|rs|rupees|inr|bucks|dollars|euros?)?\s?(per person|per head|each|pp|budget)\b/gi, " ")
+    .replace(/\b\d{1,2}(:\d{2})?\s?(am|pm)\b/gi, " ")
+    .replace(/\b(open (late|now|till late)|late[- ]night|open|tonight|today|tomorrow|this weekend|weekend|(mon|tues|wednes|thurs|fri|satur|sun)days?|budget|under|below|within|per person|per head|each|pp|available|booking|reservations?|(jan|febr)uary|march|april|may|june|july|august|september|october|november|december)\b/gi, " ")
+    .replace(/\b\d+\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** A broader retry: the type of place plus the proper-noun place names (e.g. "restaurants Indiranagar Bangalore"). */
+function broaderQuery(q: string): string | null {
+  const type = q.match(/\b(restaurants?|cafes?|bars?|pubs?|hotels?|resorts?|parks?|venues?|clubs?|bowling|karaoke|homestays?|villas?)\b/i)?.[0] ?? "restaurants";
+  const places = q.split(" ").filter((w) => /^[A-Z]/.test(w) && w.toLowerCase() !== type.toLowerCase());
+  const broader = [type, ...places].join(" ");
+  return places.length && broader.toLowerCase() !== q.toLowerCase() ? broader : null;
+}
+
 function preferred(kind: string, need: string): Pick {
   return ["movie", "concert"].includes(kind)
     ? {
@@ -406,7 +430,7 @@ function preferred(kind: string, need: string): Pick {
         provider: "litescrape",
         endpoint: "/google/maps",
         description: "Google Maps places search",
-        input: { queryParams: { q: need, type: "search", hl: "en" } },
+        input: { queryParams: { q: mapsQuery(need) || need, type: "search", hl: "en" } },
       };
 }
 
@@ -472,16 +496,20 @@ async function findOptions(
   kind: string,
 ): Promise<{ options: PlanOption[]; source: NonNullable<PlanFacts["monid"]> } | null> {
   const first = preferred(kind, need);
-  try {
-    const { output } = await monid.run(huddleId, first.provider, first.endpoint, first.input);
-    const options = await toOptions(need, output);
-    if (options.length) {
-      return { options, source: { provider: first.provider, endpoint: first.endpoint, description: first.description } };
+  const q = (first.input.queryParams as { q?: string } | undefined)?.q;
+  const retry = first.provider === "litescrape" && typeof q === "string" ? broaderQuery(q) : null;
+  for (const input of retry ? [first.input, { queryParams: { ...(first.input.queryParams as object), q: retry } }] : [first.input]) {
+    try {
+      const { output } = await monid.run(huddleId, first.provider, first.endpoint, input);
+      const options = await toOptions(need, output);
+      if (options.length) {
+        return { options, source: { provider: first.provider, endpoint: first.endpoint, description: first.description } };
+      }
+      console.warn("[monid preferred] no options for", JSON.stringify(input));
+    } catch (err) {
+      console.error("[monid preferred]", first.provider, first.endpoint, err);
+      if (err instanceof Error && err.message.includes("budget")) return null;
     }
-    console.error("[monid preferred] no options parsed", JSON.stringify(output).slice(0, 500));
-  } catch (err) {
-    console.error("[monid preferred]", first.provider, first.endpoint, err);
-    if (err instanceof Error && err.message.includes("budget")) return null;
   }
 
   const results = await monid.discover(toolFor(kind), 8);
